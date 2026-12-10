@@ -45,9 +45,39 @@ void NPC::Recalculate()
     armor += (1 + lvl * 0.1);
 }
 
-void TakeDamage(NPC* npc, unsigned int damage)
+void TakeDamage(NPC *npc, unsigned int damage)
 {
     npc->SetHealth(npc->GetHealth() - damage);
     cout << npc->name << " получил урон " << damage << endl;
     cout << "Оставшееся здоровье =" << npc->GetHealth() << endl;
+}
+
+bool NPC::operator==(const NPC &other) const
+{
+    return this->lvl == other.lvl;
+}
+
+bool NPC::operator!=(const NPC &other) const
+{
+    return !(*this == other);
+}
+
+bool NPC::operator<(const NPC &other) const
+{
+    return this->lvl < other.lvl;
+}
+
+bool NPC::operator>(const NPC &other) const
+{
+    return other < *this;
+}
+
+bool NPC::operator<=(const NPC &other) const
+{
+    return !(other < *this);
+}
+
+bool NPC::operator>=(const NPC &other) const
+{
+    return !(*this < other);
 }

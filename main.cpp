@@ -11,7 +11,13 @@
 #include "wizard.h"
 #include "paladin.h"
 
+#include <SFML/Graphics.hpp>
+#include <imgui.h>
+#include <imgui-SFML.h>
+
 using namespace std;
+
+
 
 void ClearScreen()
 {
@@ -31,10 +37,115 @@ void WaitEnter()
 
 int main()
 {
+    setlocale(LC_ALL, "Rus");
+    Weapon axe, sword;
+    axe.damage = 25; sword.damage = 25;
+    axe.quality = WeaponQuality::legendary; sword.quality = WeaponQuality::epic;
+    axe.name = "Топор", sword.name = "Меч";
+    if (axe != sword)
+        cout << "разное оружие" << endl;
+    else
+        cout << "одинаковое оружие" << endl;
+
+    if (axe < sword)
+        cout << "меч лучше топора" << endl;
+    else
+        cout << "топор лучше меча" << endl;
+
+
     Player player;
     GameState currentState = GameState::MainMenu;
 
-    while (currentState != GameState::Exit)
+    int selectedClass = 0;
+    const char* classes[] = { "Warrior", "Wizard", "Paladin" };
+    
+    const PlayerClass classValues[] = {
+        PlayerClass::warrior, PlayerClass::wizard, PlayerClass::paladin
+    };
+
+    sf::RenderWindow window(
+        sf::VideoMode({ 1000,700 }), "Agrarnii");
+    window.setFramerateLimit(60);
+
+    if (!ImGui::SFML::Init(window))
+    {
+        return 1;
+    }
+    sf::Clock clock;
+
+    while (window.isOpen() && currentState != GameState::Exit)
+    {
+        while (const auto event = window.pollEvent())
+        {
+            ImGui::SFML::ProcessEvent(window, *event);
+            if (event->is<sf::Event::Closed>())
+            {
+                currentState = GameState::Exit;
+                break;
+            }
+        }
+        if (currentState == GameState::Exit)
+        {
+            break;
+        }
+        ImGui::SFML::Update(window, clock.restart());
+        
+        switch (currentState)
+        {
+            case GameState::MainMenu:
+            {
+                ImGui::Begin("Main Menu");
+                ImGui::Text("Agrarnii");
+                ImGui::Separator();
+                if (ImGui::Button("Create chatacter"))
+                {
+                    currentState = GameState::CharacterCreation;
+                }
+                if (ImGui::Button("Story"))
+                {
+                    currentState = GameState::Story;
+                }
+                if (ImGui::Button("Character info"))
+                {
+                    currentState = GameState::CharacterInfo;
+                }
+                if (ImGui::Button("Exit"))
+                {
+                    currentState = GameState::Exit;
+                }
+                ImGui::End();
+                break;
+            }
+            case GameState::CharacterCreation:
+            {
+                ImGui::Begin("Character creation");
+                ImGui::Combo("Class", &selectedClass, classes, 3);
+                ImGui::End();
+                if (ImGui::Button("Create"))
+                {
+                    auto newHero = CreateCharacter(classValues[selectedClass]);
+                    if (newHero)
+                    {
+                        player.Create(std::move(newHero));
+                        //переход в игру...
+                    }
+                }
+                //возврат в основное меню - ДЗ
+                break;
+            }
+        default:
+            break;
+        }
+        
+
+        window.clear(sf::Color(30, 30, 40));
+        ImGui::SFML::Render(window);
+        window.display();
+    }
+    ImGui::SFML::Shutdown();
+
+
+    /*while (currentState != GameState::Exit)
     {
         switch (currentState)
         {
@@ -215,7 +326,7 @@ int main()
         }
     }
 
-    ClearScreen();
+    ClearScreen();*/
 
     return 0;
 }

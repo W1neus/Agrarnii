@@ -1,5 +1,6 @@
 #include "warrior.h"
 #include <iostream>
+#include <algorithm>
 
 using namespace std;
 
@@ -60,4 +61,27 @@ void Warrior::Recalculate()
     damage += (1 + lvl * strenght * 0.1);
     health += (1 + lvl * strenght * 0.1);
     armor += (1 + lvl * strenght * 0.1);
+}
+
+//Дз добавить хаотично 5 разных видов оружия потом отсортировать
+void Warrior::SortWeapons()
+{
+    std::sort(weapons.begin(), weapons.end(), [](const Weapon& a, const Weapon& b) {
+        return a < b; 
+    });
+}
+
+void Warrior::BestWeapon()
+{
+    if (!weapons.empty())
+    {
+        auto bestWeapon = std::max_element(weapons.begin(), weapons.end(), [](const Weapon& a, const Weapon& b) {
+            return a < b; 
+        });
+
+        if (bestWeapon != weapons.end())
+        {
+            cout << "Лучшее оружие: " << bestWeapon->name << ", Урон: " << bestWeapon->damage << ", Качество: " << static_cast<int>(bestWeapon->quality) << endl;
+        }
+    }
 }

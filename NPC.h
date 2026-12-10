@@ -26,7 +26,14 @@ public:
     void LvlUp();
     void Recalculate();
 
-    friend void TakeDamage(NPC* npc, unsigned int damage);
+    friend void TakeDamage(NPC *npc, unsigned int damage);
+
+    bool operator==(const NPC &other) const;
+    bool operator!=(const NPC &other) const;
+    bool operator<(const NPC &other) const;
+    bool operator>(const NPC &other) const;
+    bool operator<=(const NPC &other) const;
+    bool operator>=(const NPC &other) const;
 };
 
-void TakeDamage(NPC* npc, unsigned int damage);
+void TakeDamage(NPC *npc, unsigned int damage);

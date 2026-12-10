@@ -20,4 +20,6 @@ public:
     void GetInfo() override;
     Weapon& GetWeapon();
     void Recalculate();
+    void SortWeapons();
+    void BestWeapon();
 };
