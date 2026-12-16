@@ -1,5 +1,7 @@
-#include "paladin.h"
+#include "Characters/Paladin.h"
 #include <iostream>
+#include <istream>
+#include <ostream>
 
 using namespace std;
 
@@ -30,4 +32,16 @@ void Paladin::GetInfo()
     NPC::GetInfo();
     cout << "Сила: " << strenght << endl;
     cout << "Интеллект: " << intellect << endl;
+}
+
+void Paladin::Save(ostream& out) const
+{
+    NPC::Save(out);
+    SaveWarrior(out);
+    SaveWizard(out);
+}
+
+bool Paladin::Load(istream& in)
+{
+    return NPC::Load(in) && LoadWarrior(in) && LoadWizard(in);
 }

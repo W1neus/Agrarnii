@@ -1,6 +1,9 @@
 #pragma once
 
 #include <string>
+#include <iosfwd>
+#include "Characters/PlayerClass.h"
+#include "Game/GameEvents.h"
 
 class NPC
 {
@@ -13,8 +16,10 @@ protected:
 
 private:
     bool isEnemy = true;
+    GameEvents* events = nullptr;
 
 public:
+    void SetEvents(GameEvents& events);
     virtual ~NPC() = default;
 
     unsigned int GetDamage();
@@ -23,6 +28,13 @@ public:
 
     virtual void GetInfo();
     virtual void Create();
+    virtual void Save(std::ostream& out) const;
+    virtual bool Load(std::istream& in);
+    virtual PlayerClass GetClass() const { return PlayerClass::none; }
+    void SetName(const std::string& value);
+    const std::string& GetName() const;
+    short GetLevel() const;
+    unsigned int GetArmor() const;
     void LvlUp();
     void Recalculate();
 

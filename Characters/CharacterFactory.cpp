@@ -1,7 +1,7 @@
-#include "characterfactory.h"
-#include "warrior.h"
-#include "wizard.h"
-#include "paladin.h"
+#include "Characters/CharacterFactory.h"
+#include "Characters/Warrior.h"
+#include "Characters/Wizard.h"
+#include "Characters/Paladin.h"
 
 std::unique_ptr<NPC> CreateCharacter(PlayerClass pClass)
 {

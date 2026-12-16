@@ -2,22 +2,25 @@
 #include <memory>
 #include <typeinfo>
 #include <cstdlib>
-#include "player.h"
-#include "playerclass.h"
-#include "weaponquality.h"
-#include "gamestate.h"
-#include "characterfactory.h"
-#include "warrior.h"
-#include "wizard.h"
-#include "paladin.h"
+#include "Player/Player.h"
+#include "Characters/PlayerClass.h"
+#include "Items/WeaponQuality.h"
+#include "Game/GameState.h"
+#include "Characters/CharacterFactory.h"
+#include "Characters/Warrior.h"
+#include "Characters/Wizard.h"
+#include "Characters/Paladin.h"
+#include "Game/GameLog.h"
+#include "Game/GameStatistics.h"
 
+//-----GUI-----
 #include <SFML/Graphics.hpp>
 #include <imgui.h>
 #include <imgui-SFML.h>
 
+
+
 using namespace std;
-
-
 
 void ClearScreen()
 {
@@ -38,36 +41,35 @@ void WaitEnter()
 int main()
 {
     setlocale(LC_ALL, "Rus");
-    Weapon axe, sword;
-    axe.damage = 25; sword.damage = 25;
-    axe.quality = WeaponQuality::legendary; sword.quality = WeaponQuality::epic;
-    axe.name = "Топор", sword.name = "Меч";
-    if (axe != sword)
-        cout << "разное оружие" << endl;
-    else
-        cout << "одинаковое оружие" << endl;
-
-    if (axe < sword)
-        cout << "меч лучше топора" << endl;
-    else
-        cout << "топор лучше меча" << endl;
-
-
+ 
     Player player;
     GameState currentState = GameState::MainMenu;
-
     int selectedClass = 0;
-    const char* classes[] = { "Warrior", "Wizard", "Paladin" };
-    
+    const char *classes[] = {"Воин", "Маг", "Паладин"};
     const PlayerClass classValues[] = {
-        PlayerClass::warrior, PlayerClass::wizard, PlayerClass::paladin
-    };
+        PlayerClass::warrior, PlayerClass::wizard, PlayerClass::paladin};
+    string status;
+    char heroName[64] = "Герой";
 
-    sf::RenderWindow window(
-        sf::VideoMode({ 1000,700 }), "Agrarnii");
+    GameLog Log;
+
+
+    sf::RenderWindow window(sf::VideoMode({1000, 700}), "Agrarnii");
     window.setFramerateLimit(60);
 
-    if (!ImGui::SFML::Init(window))
+    if (!ImGui::SFML::Init(window, false))
+    {
+        return 1;
+    }
+    ImGuiIO &imguiIO = ImGui::GetIO();
+    imguiIO.FontDefault = imguiIO.Fonts->AddFontFromFileTTF(
+        "/usr/share/fonts/TTF/DejaVuSans.ttf",
+        18.0f, nullptr, imguiIO.Fonts->GetGlyphRangesCyrillic());
+    if (!imguiIO.FontDefault)
+    {
+        imguiIO.FontDefault = imguiIO.Fonts->AddFontDefault();
+    }
+    if (!ImGui::SFML::UpdateFontTexture())
     {
         return 1;
     }
@@ -85,65 +87,125 @@ int main()
             }
         }
         if (currentState == GameState::Exit)
-        {
             break;
-        }
         ImGui::SFML::Update(window, clock.restart());
-        
+        const ImGuiViewport *viewport = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+        ImGui::SetNextWindowSize(ImVec2(520, 560), ImGuiCond_Always);
+
         switch (currentState)
         {
-            case GameState::MainMenu:
+        case GameState::MainMenu:
+        {
+            ImGui::Begin("Agrarnii", nullptr,
+                         ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
+            ImGui::SetCursorPosX((ImGui::GetWindowWidth() - ImGui::CalcTextSize("РПГ").x) * 0.5f);
+            ImGui::Text("РПГ");
+            ;
+            ImGui::Separator();
+            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 16);
+            if (ImGui::Button("Создать героя", ImVec2(-1, 42)))
+                currentState = GameState::CharacterCreation;
+            if (ImGui::Button("Сюжет", ImVec2(-1, 42)))
+                currentState = GameState::Story;
+            if (ImGui::Button("Характеристики", ImVec2(-1, 42)))
+                currentState = GameState::CharacterInfo;
+            if (ImGui::Button("Сохранить игру", ImVec2(-1, 42)))
+                status = player.Save("save.txt") ? "Игра сохранена!" : "Ошибка сохранения!";
+            if (ImGui::Button("Загрузить игру", ImVec2(-1, 42)))
+                status = player.Load("save.txt") ? "Игра загружена!" : "Ошибка загрузки!";
+            if (!status.empty())
+                ImGui::TextWrapped("%s", status.c_str());
+            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 8);
+            if (ImGui::Button("Выход", ImVec2(-1, 42)))
+                currentState = GameState::Exit;
+            ImGui::End();
+            break;
+        }
+        case GameState::CharacterCreation:
+        {
+            ImGui::Begin("Создание героя", nullptr,
+                         ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
+            ImGui::Text("Выбери класс и имя героя:");
+            ImGui::Combo("Класс", &selectedClass, classes, 3);
+            ImGui::InputText("Имя", heroName, sizeof(heroName));
+            if (ImGui::Button("Создать", ImVec2(-1, 42)))
             {
-                ImGui::Begin("Main Menu");
-                ImGui::Text("Agrarnii");
-                ImGui::Separator();
-                if (ImGui::Button("Create chatacter"))
+                auto newHero = CreateCharacter(classValues[selectedClass]);
+                if (newHero)
                 {
-                    currentState = GameState::CharacterCreation;
+                    newHero->SetName(heroName);
+                    if (auto *warrior = dynamic_cast<Warrior *>(newHero.get()))
+                        warrior->AddWeapon("Кулаки", 1);
+                    if (auto *wizzard = dynamic_cast<Wizard *>(newHero.get()))
+                        wizzard->AddSpell("Вспышка", 1);
+                    player.SetCharacter(std::move(newHero));
+                    status = "Герой создан!";
+                    currentState = GameState::MainMenu;
                 }
-                if (ImGui::Button("Story"))
-                {
-                    currentState = GameState::Story;
-                }
-                if (ImGui::Button("Character info"))
-                {
-                    currentState = GameState::CharacterInfo;
-                }
-                if (ImGui::Button("Exit"))
-                {
-                    currentState = GameState::Exit;
-                }
-                ImGui::End();
-                break;
             }
-            case GameState::CharacterCreation:
+            if (ImGui::Button("Назад", ImVec2(-1, 42)))
+                currentState = GameState::MainMenu;
+            ImGui::End();
+            break;
+        }
+        case GameState::Story:
+        {
+            ImGui::Begin("Сюжет", nullptr,
+                         ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
+            ImGui::TextWrapped("Путник отправляется к заброшенным руинам. Впереди его ждут тайны, опасности и новые приключения.");
+            ImGui::Spacing();
+            if (ImGui::Button("Назад", ImVec2(-1, 42)))
+                currentState = GameState::MainMenu;
+            ImGui::End();
+            break;
+        }
+        case GameState::CharacterInfo:
+        {
+            ImGui::Begin("Характеристики героя", nullptr,
+                         ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
+            NPC *character = player.GetCharacter();
+            if (character)
             {
-                ImGui::Begin("Character creation");
-                ImGui::Combo("Class", &selectedClass, classes, 3);
-                ImGui::End();
-                if (ImGui::Button("Create"))
+                ImGui::Text("Имя: %s", character->GetName().c_str());
+                const char *className = "Герой";
+                if (character->GetClass() == PlayerClass::warrior)
+                    className = "Воин";
+                if (character->GetClass() == PlayerClass::wizard)
+                    className = "Маг";
+                if (character->GetClass() == PlayerClass::paladin)
+                    className = "Паладин";
+                ImGui::Text("Класс: %s", className);
+                ImGui::Text("Уровень: %d", character->GetLevel());
+                ImGui::Text("Здоровье: %u", character->GetHealth());
+                ImGui::Text("Урон: %u", character->GetDamage());
+                ImGui::Text("Броня: %u", character->GetArmor());
+                if (Warrior *warrior = dynamic_cast<Warrior *>(character))
                 {
-                    auto newHero = CreateCharacter(classValues[selectedClass]);
-                    if (newHero)
-                    {
-                        player.Create(std::move(newHero));
-                        //переход в игру...
-                    }
+                    ImGui::Text("Сила: %d", warrior->GetStrength());
                 }
-                //возврат в основное меню - ДЗ
-                break;
+                if (Wizard *wizard = dynamic_cast<Wizard *>(character))
+                {
+                    ImGui::Text("Интеллект: %d", wizard->GetIntellect());
+                }
             }
+            else
+                ImGui::TextWrapped("Герой ещё не создан. Создай героя или загрузи сохранение.");
+            ImGui::Spacing();
+            if (ImGui::Button("Назад", ImVec2(-1, 42)))
+                currentState = GameState::MainMenu;
+            ImGui::End();
+            break;
+        }
         default:
             break;
         }
-        
 
         window.clear(sf::Color(30, 30, 40));
         ImGui::SFML::Render(window);
         window.display();
     }
     ImGui::SFML::Shutdown();
-
 
     /*while (currentState != GameState::Exit)
     {

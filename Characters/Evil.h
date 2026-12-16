@@ -1,6 +1,6 @@
 #pragma once
 
-#include "NPC.h"
+#include "Characters/NPC.h"
 #include <string>
 
 class Evil : public NPC

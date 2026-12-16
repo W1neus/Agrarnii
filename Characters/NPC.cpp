@@ -1,5 +1,8 @@
-#include "NPC.h"
+#include "Characters/NPC.h"
 #include <iostream>
+#include <iomanip>
+#include <istream>
+#include <ostream>
 
 using namespace std;
 
@@ -26,16 +29,42 @@ void NPC::GetInfo()
     cout << "Уровень: " << lvl << endl;
     cout << "Броня: " << armor << endl;
 }
+void NPC::SetEvents(GameEvents &events)
+{
+    this->events = &events;
+}
 
 void NPC::Create()
 {
 }
 
+void NPC::Save(ostream &out) const
+{
+    out << quoted(name) << '\n'
+        << lvl << '\n'
+        << health << '\n'
+        << damage << '\n'
+        << armor << '\n'
+        << isEnemy << '\n';
+}
+
+bool NPC::Load(istream &in)
+{
+    return static_cast<bool>(in >> quoted(name) >> lvl >> health >> damage >> armor >> isEnemy);
+}
+
+void NPC::SetName(const string &value) { name = value; }
+const string &NPC::GetName() const { return name; }
+short NPC::GetLevel() const { return lvl; }
+unsigned int NPC::GetArmor() const { return armor; }
+
+// Интерфейс - программный контракт определящий операции, доступные другим компонентам программы
 void NPC::LvlUp()
 {
     lvl += 1;
-    cout << name << " повысил уровень персонажа " << endl;
     Recalculate();
+    if (events != nullptr)
+        events->NotifyLvlUp(name, lvl);
 }
 
 void NPC::Recalculate()
